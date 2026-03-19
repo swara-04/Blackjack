@@ -3,31 +3,29 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * HandPanel displays a hand of cards as a horizontal row,
- * with a value label and bet label underneath.
- */
+// HandPanel is a visual component that shows a single player's hand
+// It displaus the cards and shows the hand's total value, bet amount, and status
 public class HandPanel extends JPanel {
 
-    private final JPanel cardsRow;
-    private final JLabel valueLabel;
-    private final JLabel betLabel;
-    private final List<CardPanel> cardPanels = new ArrayList<>();
+    private final JPanel cardsRow; // Panel to hold card images in a row
+    private final JLabel valueLabel; // Label showing hand value or status
+    private final JLabel betLabel; // Label showung current bet amount
+    private final List<CardPanel> cardPanels = new ArrayList<>(); // Tracks card panels
 
     public HandPanel() {
-        setLayout(new BorderLayout(4, 6));
-        setOpaque(false);
+        setLayout(new BorderLayout(4, 6)); // Use border layout with small gaps
+        setOpaque(false); // Transparent background to show table underneath
 
         // Cards displayed in a horizontal row
         cardsRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
         cardsRow.setOpaque(false);
         add(cardsRow, BorderLayout.CENTER);
 
-        // Info row below cards
+        // Panel below cards to show bet and hand value/status
         JPanel infoRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
         infoRow.setOpaque(false);
-        betLabel   = makeLabel("", 12, Font.PLAIN, new Color(255, 215, 0));
-        valueLabel = makeLabel("", 13, Font.BOLD,  Color.WHITE);
+        betLabel   = makeLabel("", 12, Font.PLAIN, new Color(255, 215, 0)); // Gold color for bet
+        valueLabel = makeLabel("", 13, Font.BOLD,  Color.WHITE); // White color for hand value
         infoRow.add(betLabel);
         infoRow.add(valueLabel);
         add(infoRow, BorderLayout.SOUTH);
@@ -39,16 +37,18 @@ public class HandPanel extends JPanel {
      * @param isActive whether this is the hand currently being played (highlights border)
      */
     public void refresh(Hand hand, boolean isActive) {
+        // Clear old cards
         cardsRow.removeAll();
         cardPanels.clear();
 
+        // Add card panels for each card in hand
         for (Card c : hand.getCards()) {
             CardPanel cp = new CardPanel(c);
             cardPanels.add(cp);
             cardsRow.add(cp);
         }
 
-        // Build value string
+        // Determine what to show in the value label based on hand status
         int val = hand.getValue();
         String valStr;
         if (hand.isSurrendered()) {
@@ -62,12 +62,14 @@ public class HandPanel extends JPanel {
         }
 
         valueLabel.setText(valStr);
+        // Colour code the value label depending on status
         valueLabel.setForeground(
-            hand.isBust()       ? new Color(255, 80,  80)  :
-            hand.isBlackjack()  ? new Color(255, 215, 0)   :
-                                  Color.WHITE
+            hand.isBust()       ? new Color(255, 80,  80)  : // Red if busted
+            hand.isBlackjack()  ? new Color(255, 215, 0)   : // Gold if blackjack
+                                  Color.WHITE // White otherwise
         );
 
+        // Show bet if it's greater than 0
         betLabel.setText(hand.getBet() > 0 ? "Bet: $" + hand.getBet() : "");
 
         // Gold border highlights the active hand
@@ -84,6 +86,7 @@ public class HandPanel extends JPanel {
         repaint();
     }
 
+    // Utility to ceate a JLabel with consistent font, size and colour
     private static JLabel makeLabel(String text, int size, int style, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(new Font("Georgia", style, size));

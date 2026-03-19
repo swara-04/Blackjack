@@ -4,46 +4,52 @@ import java.awt.event.*;
 
 public class BlackjackGame extends JFrame {
 
-    private final Shoe   shoe   = new Shoe(6);
-    private final Dealer dealer = new Dealer();
-    private Player player;
-    private int activeHandIdx = 0;
-    private int roundNum = 1;
+    // Game objects
+    private final Shoe   shoe   = new Shoe(6); // Deck of cards which is just 6 decks shuffled together
+    private final Dealer dealer = new Dealer(); // Dealer object controlling dealer behaviour
+    private Player player; // Player object representing the user, initialized in constructor with name and starting chips
+    private int activeHandIdx = 0; // Which hand the player is currently playing
+    private int roundNum = 1; // Current round number
 
+    // Game phases to control flow and button states
     private enum Phase { BETTING, PLAYER_TURN, DEALER_TURN, RESULT }
-    private Phase phase = Phase.BETTING;
+    private Phase phase = Phase.BETTING; // Star in betting phase
 
-    private JPanel    tablePanel;
-    private JPanel    playerHandsPanel;
-    private HandPanel dealerHandPanel;
-    private JLabel    statusLabel;
-    private JLabel    chipsLabel;
-    private JLabel    roundLabel;
+    private JPanel    tablePanel; // Main panel with the table background and card areas
+    private JPanel    playerHandsPanel; // Panel showing all plaayer's hands
+    private HandPanel dealerHandPanel; // Panel showing dealer's hand
+    private JLabel    statusLabel; // Displays status messages and round results
+    private JLabel    chipsLabel; // Displays current chips amount, updated after each round
+    private JLabel    roundLabel; // Displays current round number
     private JButton   btnDeal, btnHit, btnStand, btnDouble, btnSplit, btnSurrender, btnNewGame;
-    private JTextField betField; // plain text field — full control over validation
+    private JTextField betField; // Text input for the player's bet
 
+    // Constructor
     public BlackjackGame(String playerName) {
-        player = new Player(playerName, 1000);
-        setTitle("Blackjack " + playerName);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setResizable(false);
-        buildUI();
-        pack();
-        setLocationRelativeTo(null);
-        setVisible(true);
-        updateUI();
+        player = new Player(playerName, 1000); // Start player with $1000 chips
+        setTitle("Blackjack " + playerName); // Window title
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); 
+        setResizable(false); // Fix window size
+        buildUI(); // Build all UI
+        pack(); // Size window to fit content
+        setLocationRelativeTo(null); // Center window
+        setVisible(true); // Show window
+        updateUI(); // Initial UI refresh to show starting state
     }
 
+    // Bet parsing
     // Returns the current bet typed in the field, or -1 if invalid
     private int parseBet() {
         try {
             return Integer.parseInt(betField.getText().trim());
         } catch (NumberFormatException e) {
-            return -1;
+            return -1; // Invalid input
         }
     }
 
+    // Build UI
     private void buildUI() {
+        // Main table background with gradient and faint grid overlay
         tablePanel = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -62,7 +68,8 @@ public class BlackjackGame extends JFrame {
         tablePanel.setPreferredSize(new Dimension(860, 580));
         tablePanel.setBorder(BorderFactory.createEmptyBorder(14, 20, 10, 20));
 
-        // ── Top bar ──
+        // Top bar
+        // Left stats, center title, right round/chips info
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setOpaque(false);
 
@@ -78,6 +85,7 @@ public class BlackjackGame extends JFrame {
         stats.add(roundLabel);
         stats.add(chipsLabel);
 
+        // Center title with gradient text
         JLabel titleLabel = new JLabel("~ BLACKJACK ~", SwingConstants.CENTER) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -104,10 +112,11 @@ public class BlackjackGame extends JFrame {
         topBar.add(stats, BorderLayout.EAST);
         tablePanel.add(topBar, BorderLayout.NORTH);
 
-        // ── Center ──
+        // Center panel
         JPanel center = new JPanel(new GridLayout(2, 1, 0, 16));
         center.setOpaque(false);
 
+        // Dealer zone at top
         JPanel dealerZone = new JPanel(new BorderLayout(4, 4));
         dealerZone.setOpaque(false);
         dealerZone.add(makeLabel("DEALER", 10, Font.BOLD, new Color(190, 225, 190)), BorderLayout.NORTH);
@@ -115,6 +124,7 @@ public class BlackjackGame extends JFrame {
         dealerZone.add(dealerHandPanel, BorderLayout.CENTER);
         center.add(dealerZone);
 
+        // Player zone
         JPanel playerZone = new JPanel(new BorderLayout(4, 4));
         playerZone.setOpaque(false);
         playerZone.add(makeLabel("YOUR HAND", 10, Font.BOLD, new Color(190, 225, 190)), BorderLayout.NORTH);
@@ -125,24 +135,24 @@ public class BlackjackGame extends JFrame {
 
         tablePanel.add(center, BorderLayout.CENTER);
 
-        // ── Status ──
+        // Status bar at bottom
         statusLabel = makeLabel("Place your bet and press DEAL!", 14, Font.BOLD, Color.WHITE);
         statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
         statusLabel.setBorder(BorderFactory.createEmptyBorder(6, 0, 4, 0));
         tablePanel.add(statusLabel, BorderLayout.SOUTH);
 
-        // ── Control panel ──
+        // Controls panel
         JPanel ctrl = new JPanel();
         ctrl.setBackground(new Color(15, 15, 22));
         ctrl.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
         ctrl.setLayout(new BoxLayout(ctrl, BoxLayout.Y_AXIS));
 
-        // Bet row — plain text field instead of spinner
+        // Bet input row
         JPanel betRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
         betRow.setOpaque(false);
         betRow.add(makeLabel("Bet: $", 13, Font.PLAIN, new Color(200, 200, 200)));
 
-        betField = new JTextField("25", 6);
+        betField = new JTextField("25", 6); // Default bet is $25
         betField.setFont(new Font("Monospaced", Font.BOLD, 13));
         betField.setBackground(new Color(30, 55, 30));
         betField.setForeground(Color.WHITE);
@@ -170,7 +180,7 @@ public class BlackjackGame extends JFrame {
         betRow.add(btnAllIn);
         ctrl.add(betRow);
 
-        // Action row
+        // Action buttons row for HIT, STAND, DOUBLE, SPLIT, SURRENDER, NEW GAME
         JPanel actRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         actRow.setOpaque(false);
         btnHit       = makeButton("HIT",       new Color(45,  110, 195));
@@ -198,15 +208,14 @@ public class BlackjackGame extends JFrame {
         setContentPane(root);
     }
 
-    // ═════════════════════════════════════════════════
-    //  GAME ACTIONS
-    // ═════════════════════════════════════════════════
-
+    // Game actions
+    // Handles starting a new deal after the player enters a bet
     private void doDeal() {
-        if (phase != Phase.BETTING) return;
+        if (phase != Phase.BETTING) return; // Only allow dealing in betting phase
 
-        int bet = parseBet();
+        int bet = parseBet(); // Get bet from input field
 
+        // Validate bet input
         if (bet < 0) {
             setStatus("Please enter a valid number.");
             betField.setText("");
@@ -223,14 +232,16 @@ public class BlackjackGame extends JFrame {
             return;
         }
 
+        // Reset player and dealer state for new round
         player.reset();
         dealer.reset();
         activeHandIdx = 0;
         phase = Phase.PLAYER_TURN;
 
-        player.subtractChips(bet);
-        Hand playerHand = player.addHand(bet);
+        player.subtractChips(bet); // Deduct bet from player's chips
+        Hand playerHand = player.addHand(bet); // Create a new had with this bet
 
+        // Initial cards: player gets two cards, dealer gets one card visivble and one face down
         playerHand.addCard(shoe.deal());
         dealer.getHand().addCard(shoe.deal());
         playerHand.addCard(shoe.deal());
@@ -238,16 +249,18 @@ public class BlackjackGame extends JFrame {
         hole.setFaceDown(true);
         dealer.getHand().addCard(hole);
 
-        updateUI();
+        updateUI(); // Refresh UI to show new cards and updated chips
 
+        // Check for immediate Blackjack
         if (playerHand.isBlackjack()) {
             setStatus("BLACKJACK!");
-            Timer t = new Timer(700, e -> finishRound());
+            Timer t = new Timer(700, e -> finishRound()); // Short delay to show blackjack message before settling round
             t.setRepeats(false);
             t.start();
             return;
         }
 
+        // If dealer's visible card is an Ace, offer insurance bet before player's turn
         if (dealer.getHand().getCards().get(0).getRank() == Rank.ACE) {
             offerInsurance(playerHand);
         } else {
@@ -256,6 +269,7 @@ public class BlackjackGame extends JFrame {
         }
     }
 
+    // Offer insurance bet if dealer shows an Ace
     private void offerInsurance(Hand playerHand) {
         int maxIns = playerHand.getBet() / 2;
         if (maxIns < 1 || player.getChips() < maxIns) {
@@ -263,19 +277,21 @@ public class BlackjackGame extends JFrame {
             updateActionButtons();
             return;
         }
-
+        // Dialog to ask for insurance bet, showing potential payout and dealer's upcard
         int choice = JOptionPane.showConfirmDialog(this,
             "Dealer shows Ace!\nTake insurance for $" + maxIns + "?\n(Pays 2:1 if dealer has Blackjack)",
             "Insurance?", JOptionPane.YES_NO_OPTION);
 
         if (choice == JOptionPane.YES_OPTION) {
-            player.subtractChips(maxIns);
-            dealer.reveal();
+            player.subtractChips(maxIns); // Deduct insurance bet
+            dealer.reveal(); // Reveal dealer's hole card to check for Blackjack
             if (dealer.getHand().isBlackjack()) {
-                player.addChips(maxIns * 3);
+                player.addChips(maxIns * 3); // Insurance pays 2:1 plus return of original insurance bet
                 setStatus("Dealer has Blackjack! Insurance pays 2:1.");
                 updateUI();
                 phase = Phase.RESULT;
+
+                // Short delay to show insurance result before settling round
                 Timer t = new Timer(1200, e -> {
                     phase = Phase.BETTING;
                     roundNum++;
@@ -295,56 +311,62 @@ public class BlackjackGame extends JFrame {
         updateActionButtons();
     }
 
+    // Player chooses to take another card
     private void doHit() {
         if (phase != Phase.PLAYER_TURN) return;
         Hand h = activeHand();
-        h.addCard(shoe.deal());
+        h.addCard(shoe.deal()); // Deal one card
         updateUI();
-        if (h.isBust()) {
+        if (h.isBust()) { // If hand value exceeds 21, it's a bust and move to next hand or dealer turn
             setStatus("Bust! (" + h.getValue() + ")");
             Timer t = new Timer(600, e -> advanceHand());
             t.setRepeats(false);
             t.start();
         } else if (h.getValue() == 21) {
-            advanceHand();
+            advanceHand(); // Automatically stand if player hits 21
         } else {
-            updateActionButtons();
+            updateActionButtons(); // Otherwise, allow more actions on this hand
         }
     }
 
+    // Player chooses to end their turn on the current hand
     private void doStand() {
         if (phase != Phase.PLAYER_TURN) return;
         activeHand().setStood(true);
         advanceHand();
     }
 
+    // Player chooses to double their bet, take exactly one more card, and then stand
     private void doDouble() {
         if (phase != Phase.PLAYER_TURN) return;
         Hand h = activeHand();
         if (!h.canDouble() || player.getChips() < h.getBet()) return;
-        player.subtractChips(h.getBet());
-        h.setBet(h.getBet() * 2);
+        player.subtractChips(h.getBet()); // Deduct additional bet for doubling down
+        h.setBet(h.getBet() * 2); // Double the bet amount on this hand
         h.setDoubled(true);
-        h.addCard(shoe.deal());
-        h.setStood(true);
+        h.addCard(shoe.deal()); // Deal exactly one more card
+        h.setStood(true); // Automatically stand after doubling down
         updateUI();
         setStatus("Doubled down to $" + h.getBet() + (h.isBust() ? " — Bust!" : "!"));
-        Timer t = new Timer(700, e -> advanceHand());
+        Timer t = new Timer(700, e -> advanceHand()); // Move to next hand or dealer turn after short delay to show result of double down
         t.setRepeats(false);
         t.start();
     }
 
+    // Plauer splits a hand if two cards are the same rank
     private void doSplit() {
         if (phase != Phase.PLAYER_TURN) return;
         Hand h = activeHand();
         if (!h.canSplit() || player.getChips() < h.getBet() || player.getHands().size() >= 4) return;
 
+        // Move second card to new hand
         Card second = h.getCards().remove(1);
         player.subtractChips(h.getBet());
         Hand newHand = new Hand(h.getBet());
         newHand.addCard(second);
         player.getHands().add(activeHandIdx + 1, newHand);
 
+        // Deal new cards to both hands
         h.addCard(shoe.deal());
         newHand.addCard(shoe.deal());
 
@@ -364,13 +386,14 @@ public class BlackjackGame extends JFrame {
         }
     }
 
+    // Player chooses to surrender, giving up half their bet and ending their turn immediately
     private void doSurrender() {
         if (phase != Phase.PLAYER_TURN) return;
         Hand h = activeHand();
-        if (h.getCards().size() != 2) return;
+        if (h.getCards().size() != 2) return; // Only allowed on first two cards
         h.setSurrendered(true);
         h.setStood(true);
-        player.addChips(h.getBet() / 2);
+        player.addChips(h.getBet() / 2); // Return half the bet to the player
         setStatus("Surrendered — $" + (h.getBet() / 2) + " returned.");
         updateUI();
         Timer t = new Timer(600, e -> advanceHand());
@@ -378,6 +401,7 @@ public class BlackjackGame extends JFrame {
         t.start();
     }
 
+    // Reset game entirely
     private void doNewGame() {
         player.setChips(1000);
         roundNum = 1;
@@ -390,14 +414,13 @@ public class BlackjackGame extends JFrame {
         updateUI();
     }
 
-    // ═════════════════════════════════════════════════
-    //  HAND FLOW
-    // ═════════════════════════════════════════════════
-
+    // Hand flow
+    // Returns the currently active hand that the player is playing
     private Hand activeHand() {
         return player.getHands().get(activeHandIdx);
     }
 
+    // Move to next active hand or start dealer turn if done
     private void advanceHand() {
         activeHandIdx++;
         while (activeHandIdx < player.getHands().size()) {
@@ -419,6 +442,7 @@ public class BlackjackGame extends JFrame {
         }
     }
 
+    // Dealer plays according to house rules: hit until 17 or higher, with soft 17 rule applied
     private void runDealerTurn() {
         boolean allDone = player.getHands().stream()
             .allMatch(h -> h.isBust() || h.isSurrendered());
@@ -441,10 +465,8 @@ public class BlackjackGame extends JFrame {
         timer.start();
     }
 
-    // ═════════════════════════════════════════════════
-    //  SETTLE ROUND
-    // ═════════════════════════════════════════════════
-
+    // Settle round
+    // Calculate results for all player hands and adjust chips
     private void finishRound() {
         phase = Phase.RESULT;
         dealer.reveal();
@@ -464,6 +486,7 @@ public class BlackjackGame extends JFrame {
             int pVal = h.getValue();
             String result;
 
+            // Compare each hand against dealer
             if (h.isSurrendered()) {
                 result = lbl + ": Surrendered ($" + (h.getBet() / 2) + " back)";
             } else if (h.isBust()) {
@@ -499,6 +522,7 @@ public class BlackjackGame extends JFrame {
             sb.append(result).append("<br>");
         }
 
+        // Show net result with colour coding
         String color = net > 0 ? "#90EE90" : net < 0 ? "#FF8080" : "#FFD700";
         String sumText = net > 0 ? "+$" + net : net < 0 ? "-$" + Math.abs(net) : "Push";
         sb.append("<br><b><font color='").append(color).append("'>")
@@ -517,10 +541,8 @@ public class BlackjackGame extends JFrame {
         }
     }
 
-    // ═════════════════════════════════════════════════
-    //  UI REFRESH
-    // ═════════════════════════════════════════════════
-
+    // UI refresh
+    // Redraw dealer and player hands
     private void updateUI() {
         chipsLabel.setText("Chips: $" + player.getChips());
         dealerHandPanel.refresh(dealer.getHand(), false);
@@ -540,6 +562,7 @@ public class BlackjackGame extends JFrame {
         tablePanel.repaint();
     }
 
+    // Enable or disable buttons based on current phase and hand state
     private void updateActionButtons() {
         boolean betting    = (phase == Phase.BETTING);
         boolean playerTurn = (phase == Phase.PLAYER_TURN);
@@ -568,17 +591,16 @@ public class BlackjackGame extends JFrame {
         statusLabel.setText(msg);
     }
 
-    // ═════════════════════════════════════════════════
-    //  HELPERS
-    // ═════════════════════════════════════════════════
-
+    // Helpers
+    // Creates a styled JLabel for the game UI
     private static JLabel makeLabel(String text, int size, int style, Color color) {
         JLabel l = new JLabel(text);
-        l.setFont(new Font("Georgia", style, size));
+        l.setFont(new Font("Georgia", style, size)); 
         l.setForeground(color);
         return l;
     }
 
+    // Creates a styled JButton with specified background color and hover effect
     private static JButton makeButton(String text, Color bg) {
         JButton b = new JButton(text);
         b.setFont(new Font("Georgia", Font.BOLD, 11));
