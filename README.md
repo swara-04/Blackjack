@@ -26,15 +26,15 @@ java -cp ../bin Main
 - Object-Oriented Programming
 
 ## Classes
-- **Main** — Entry point
-- **TitleScreen** — Title and instructions screen
-- **BlackjackGame** — Main game window and logic
-- **Dealer** — Dealer AI (hits soft 17)
-- **Player** — Player state and chip management
-- **Hand** — Hand logic and value calculation
-- **Card** — Individual playing card
-- **Shoe** — 6-deck shuffled card shoe
-- **CardPanel** — Renders card images
-- **HandPanel** — Displays a hand of cards
-- **Rank** — Card rank enum (2–Ace)
-- **Suit** — Card suit enum (clubs, diamonds, hearts, spades)
+- **Main** - Entry point
+- **TitleScreen** - Title and instructions screen
+- **BlackjackGame** - Main game window and logic
+- **Dealer** - Dealer AI (hits soft 17)
+- **Player** - Player state and chip management
+- **Hand** - Hand logic and value calculation
+- **Card** - Individual playing card
+- **Shoe** - 6-deck shuffled card shoe
+- **CardPanel** - Renders card images
+- **HandPanel** - Displays a hand of cards
+- **Rank** - Card rank enum (2–Ace)
+- **Suit** - Card suit enum (clubs, diamonds, hearts, spades)
